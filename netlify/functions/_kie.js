@@ -71,7 +71,6 @@ function guard(name, fn) {
       console.error(`[${name}]`, err)
       return json(500, {
         error: `${name} failed: ${err.message}`,
-        detail: (err.stack || '').split('\n').slice(0, 4).join('\n'),
       })
     }
   }

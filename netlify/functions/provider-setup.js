@@ -1,5 +1,5 @@
 const { json, guard } = require('./_kie')
-const { requireAccount, updateAccount } = require('./_auth')
+const { requireAccount, updateAccount, sealKey } = require('./_auth')
 
 async function validateKie(key) {
   if (!key) return true
@@ -43,8 +43,8 @@ exports.handler = guard('provider-setup', async function (event) {
     'Provider Setup Complete': true,
     'Has Kie': Boolean(kieKey),
     'Has fal': Boolean(falKey),
-    'Kie API Key': kieKey || null,
-    'fal API Key': falKey || null,
+    'Kie API Key': kieKey ? sealKey(kieKey) : null,
+    'fal API Key': falKey ? sealKey(falKey) : null,
   })
 
   return json(200, { ok: true, hasKie: Boolean(kieKey), hasFal: Boolean(falKey) })

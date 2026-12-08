@@ -119,9 +119,38 @@ function sha256(value) {
   return crypto.createHash('sha256').update(String(value)).digest('hex')
 }
 
-const SESSION_SECRET = sha256('matai-content-factory-session-v2') // hardcoded — no env needed
+// Must be set in the deployment environment. Never commit a value.
 function secret() {
-  return SESSION_SECRET
+  const value = String(process.env.SESSION_SECRET || '')
+  if (value.length < 32) throw new Error('SESSION_SECRET must be set to at least 32 characters')
+  return value
+}
+
+// Provider API keys are stored encrypted (AES-256-GCM) with a key derived from SESSION_SECRET.
+const SEALED_PREFIX = 'enc:v1:'
+function encryptionKey() {
+  return crypto.createHmac('sha256', secret()).update('provider-key-encryption').digest()
+}
+
+function sealKey(plain) {
+  const iv = crypto.randomBytes(12)
+  const cipher = crypto.createCipheriv('aes-256-gcm', encryptionKey(), iv)
+  const data = Buffer.concat([cipher.update(String(plain), 'utf8'), cipher.final()])
+  return SEALED_PREFIX + [iv, cipher.getAuthTag(), data].map((part) => part.toString('base64url')).join(':')
+}
+
+function openKey(stored) {
+  const value = String(stored || '')
+  if (!value.startsWith(SEALED_PREFIX)) return value // saved before encryption was added
+  const key = encryptionKey()
+  try {
+    const [iv, tag, data] = value.slice(SEALED_PREFIX.length).split(':').map((part) => Buffer.from(part, 'base64url'))
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv, { authTagLength: 16 })
+    decipher.setAuthTag(tag)
+    return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8')
+  } catch {
+    return '' // SESSION_SECRET changed or value damaged: the user has to save the key again
+  }
 }
 
 function sign(value, purpose) {
@@ -392,8 +421,8 @@ async function requireAccount(event, { requireProviderSetup = true } = {}) {
 
 function accountProviderKeys(account) {
   return {
-    kie: String(account?.fields?.['Kie API Key'] || ''),
-    fal: String(account?.fields?.['fal API Key'] || ''),
+    kie: openKey(account?.fields?.['Kie API Key']),
+    fal: openKey(account?.fields?.['fal API Key']),
   }
 }
 
@@ -420,6 +449,7 @@ module.exports = {
   clearSessionCookie,
   requireAccount,
   accountProviderKeys,
+  sealKey,
   issueCaptcha,
   verifyCaptcha,
 }

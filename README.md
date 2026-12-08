@@ -73,8 +73,8 @@ Aapko kisi ek paid service ka mohtaaj nahi rehna padega. Aapke paas jis provider
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/umairs759/-HIGGSFIELD-AI-OPEN-SOURCE.git
-cd -HIGGSFIELD-AI-OPEN-SOURCE
+git clone https://github.com/umairs759/HIGGSFIELD-AI-OPEN-SOURCE.git
+cd HIGGSFIELD-AI-OPEN-SOURCE
 
 # 2. Install dependencies
 npm install
@@ -84,6 +84,15 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### Netlify deployment only
+Set a `SESSION_SECRET` environment variable (at least 32 characters) before deploying. Generate one with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Changing it later logs everyone out and requires users to save their API keys again.
 
 ---
 
